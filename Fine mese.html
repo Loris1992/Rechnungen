@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fine mese</title>
+<meta name="claude:search" content="A demo bill tracker with sample data. You see the bills due this month, add new ones, select them and simulate payment. Looks like a payment slip, in Italian, German, French and English.">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#e9eef2;--paper:#fff;--ink:#14213d;--mute:#56627a;--line:#c5ceda;--acc:#1f4fd1;--on:#fff;--late:#b42318}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10161f;--paper:#1a2330;--ink:#eef2f8;--mute:#a7b3c6;--line:#3a475a;--acc:#8fb0ff;--on:#10161f;--late:#ff9d93;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10161f;--paper:#1a2330;--ink:#eef2f8;--mute:#a7b3c6;--line:#3a475a;--acc:#8fb0ff;--on:#10161f;--late:#ff9d93;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Atkinson Hyperlegible',system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1rem}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:1.3rem}h2{font-size:1.05rem}
+.slip{background:var(--paper);padding:1.25rem;border-bottom:2px dashed var(--line)}
+.total{font-size:2.6rem;font-weight:700;font-variant-numeric:tabular-nums}
+ul{list-style:none;padding:0;margin:0;background:var(--paper)}
+li{display:flex;gap:.75rem;align-items:center;padding:.8rem 1rem;border-bottom:1px solid var(--line)}
+li div{flex:1;min-width:0;overflow-wrap:anywhere}
+small{display:block;color:var(--mute)}
+.late small{color:var(--late)}
+.paid{opacity:.55}
+input[type=checkbox]{width:1.3rem;height:1.3rem}
+input,select,button{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:.6rem}
+button{cursor:pointer}
+.main{background:var(--acc);color:var(--on);border:0;width:100%;margin:1rem 0;font-weight:700}
+.main:disabled{opacity:.45}
+form{display:grid;gap:.5rem}
+p.note{color:var(--mute);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<header><h1 data-t="title"></h1><select id="lang" aria-label="Lingua"><option value="it">Italiano</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="en">English</option></select></header>
+<section class="slip"><span data-t="open"></span><div class="total" id="total"></div><small id="count"></small></section>
+<ul id="list"></ul>
+<button class="main" id="pay"></button>
+<h2 data-t="add"></h2>
+<form id="form">
+<input id="who" required data-p="who">
+<input id="amt" type="number" min="0.05" step="0.01" required data-p="amt">
+<input id="due" type="date" required data-p="due" aria-label="Date">
+<button data-t="save"></button>
+</form>
+<p class="note" data-t="demo"></p>
+</main>
+<script>
+const T={
+it:{title:'Fine mese',open:'Da pagare',n:'fatture aperte',add:'Aggiungi una fattura',who:'Beneficiario',amt:'Importo in CHF',due:'Scadenza',save:'Salva fattura',pay:'Paga',ok:'Conferma pagamento di',paid:'Pagata (prova)',dl:'Scade il',late:'Scaduta il',demo:'Prototipo di prova: nessun denaro viene trasferito. Usa solo dati inventati.'},
+de:{title:'Monatsende',open:'Offen',n:'offene Rechnungen',add:'Rechnung hinzufügen',who:'Empfänger',amt:'Betrag in CHF',due:'Fällig am',save:'Rechnung speichern',pay:'Bezahlen',ok:'Zahlung bestätigen:',paid:'Bezahlt (Test)',dl:'Fällig am',late:'Überfällig seit',demo:'Testprototyp: Es fliesst kein Geld. Nur erfundene Daten verwenden.'},
+fr:{title:'Fin du mois',open:'À payer',n:'factures ouvertes',add:'Ajouter une facture',who:'Bénéficiaire',amt:'Montant en CHF',due:'Échéance',save:'Enregistrer la facture',pay:'Payer',ok:'Confirmer le paiement de',paid:'Payée (test)',dl:'Échéance le',late:'En retard depuis le',demo:'Prototype d’essai\u00a0: aucun argent n’est transféré. Utilisez des données fictives.'},
+en:{title:'Month end',open:'To pay',n:'open bills',add:'Add a bill',who:'Payee',amt:'Amount in CHF',due:'Due date',save:'Save bill',pay:'Pay',ok:'Confirm payment of',paid:'Paid (test)',dl:'Due',late:'Overdue since',demo:'Test prototype: no money is moved. Use made-up data only.'}};
+const K='finemese',$=i=>document.getElementById(i);
+let s={lang:'it',bills:[['Cassa malati',385.40,'2026-12-31'],['Telefono',69,'2026-12-28'],['Elettricità',142.75,'2026-12-20'],['Internet',59.90,'2027-01-05']].map(a=>({who:a[0],amt:a[1],due:a[2],sel:true,paid:false}))},confirm_=false;
+try{const v=JSON.parse(localStorage.getItem(K));if(v&&v.bills)s=v}catch(e){}
+const chf=n=>'CHF '+n.toFixed(2);
+function draw(){
+const t=T[s.lang];document.documentElement.lang=s.lang;$('lang').value=s.lang;
+document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t[e.dataset.t]);
+document.querySelectorAll('[data-p]').forEach(e=>{e.placeholder=t[e.dataset.p];e.title=t[e.dataset.p]});
+const open=s.bills.filter(b=>!b.paid),today=new Date().toLocaleDateString('sv');
+$('total').textContent=chf(open.reduce((a,b)=>a+b.amt,0));
+$('count').textContent=open.length+' '+t.n;
+$('list').textContent='';
+[...s.bills].sort((a,b)=>a.paid-b.paid||a.due.localeCompare(b.due)).forEach(b=>{
+const li=document.createElement('li'),c=document.createElement('input'),d=document.createElement('div'),n=document.createElement('span'),m=document.createElement('small'),v=document.createElement('b');
+c.type='checkbox';c.checked=b.sel&&!b.paid;c.disabled=b.paid;c.setAttribute('aria-label',b.who);
+c.onchange=()=>{b.sel=c.checked;confirm_=false;save()};
+const late=!b.paid&&b.due<today;li.className=b.paid?'paid':late?'late':'';
+n.textContent=b.who;m.textContent=b.paid?t.paid:(late?t.late:t.dl)+' '+new Date(b.due+'T12:00').toLocaleDateString(s.lang+'-CH');
+v.textContent=chf(b.amt);d.append(n,m);li.append(c,d,v);$('list').append(li)});
+const sum=open.filter(b=>b.sel).reduce((a,b)=>a+b.amt,0);
+$('pay').disabled=!sum;$('pay').textContent=(confirm_?t.ok:t.pay)+' '+chf(sum)}
+function save(){try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}draw()}
+$('lang').onchange=e=>{s.lang=e.target.value;save()};
+$('pay').onclick=()=>{if(confirm_){s.bills.forEach(b=>{if(b.sel)b.paid=true});confirm_=false}else confirm_=true;save()};
+$('form').onsubmit=e=>{e.preventDefault();s.bills.push({who:$('who').value,amt:+$('amt').value,due:$('due').value,sel:true,paid:false});confirm_=false;e.target.reset();save()};
+draw();
+</script>
+</body>
+</html>
